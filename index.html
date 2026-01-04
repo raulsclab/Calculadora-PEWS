@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Calculadora PEWS</title>
+    <style>
+        /* --- RESETEO PARA IPHONE --- */
+        * {
+            -webkit-tap-highlight-color: transparent;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #f0f2f5;
+            margin: 0;
+            padding: 20px;
+            /* Respetar áreas seguras del iPhone (Notch) */
+            padding-bottom: max(20px, env(safe-area-inset-bottom));
+        }
+        /* Botones e inputs planos (estilo Android/Material) en iPhone */
+        button, input {
+            -webkit-appearance: none;
+            appearance: none;
+        }
+        
+        /* --- ESTILOS DE TARJETA (Igual a tu captura) --- */
+        .card {
+            background: white;
+            padding: 16px;
+            border-radius: 12px;
+            margin-bottom: 16px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            border: 1px solid #e0e0e0;
+        }
+        h2 {
+            margin-top: 0;
+            font-size: 1.1rem;
+            color: #333;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 8px;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* --- ESTILOS DE LOS OPCIONES --- */
+        .option-row {
+            display: flex;
+            align-items: center;
+            padding: 12px;
+            border: 1px solid #eee;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            background: #fff;
+            cursor: pointer;
+            transition: background 0.1s;
+        }
+        /* Efecto al tocar en móvil */
+        .option-row:active {
+            background-color: #f5f5f5;
+            border-color: #bbb;
+        }
+        
+        /* Radio button personalizado para verse bien en ambos */
+        input[type="radio"] {
+            /* Forzamos apariencia circular con borde */
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border: 2px solid #007bff;
+            border-radius: 50%;
+            margin-right: 12px;
+            display: grid;
+            place-content: center;
+            flex-shrink: 0; /* Evita que se aplaste */
+        }
+        input[type="radio"]::before {
+            content: "";
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            transform: scale(0);
+            transition: 120ms transform ease-in-out;
+            box-shadow: inset 1em 1em #007bff;
+        }
+        input[type="radio"]:checked::before {
+            transform: scale(1);
+        }
+        
+        /* Checkbox del Bonus */
+        input[type="checkbox"] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 24px;
+            height: 24px;
+            border: 2px solid #512da8;
+            border-radius: 4px;
+            margin-right: 12px;
+            display: grid;
+            place-content: center;
+        }
+        input[type="checkbox"]::before {
+            content: "✔";
+            color: white;
+            font-size: 16px;
+            transform: scale(0);
+        }
+        input[type="checkbox"]:checked {
+            background-color: #512da8;
+        }
+        input[type="checkbox"]:checked::before {
+            transform: scale(1);
+        }
+
+        .score-badge {
+            margin-left: auto;
+            font-weight: bold;
+            background: #f0f0f0;
+            padding: 2px 8px;
+            border-radius: 6px;
+            font-size: 0.9em;
+            color: #555;
+        }
+
+        /* --- BOTÓN CALCULAR --- */
+        .btn-calc {
+            display: block;
+            width: 100%;
+            padding: 16px;
+            background-color: #007bff; /* Azul vibrante */
+            color: white;
+            font-size: 1.1rem;
+            font-weight: 600;
+            border: none;
+            border-radius: 50px; /* Redondeado completo estilo app */
+            cursor: pointer;
+            margin-top: 20px;
+            margin-bottom: 30px;
+            box-shadow: 0 4px 10px rgba(0, 123, 255, 0.3);
+            transition: transform 0.1s;
+        }
+        .btn-calc:active {
+            transform: scale(0.97); /* Efecto de presión */
+            background-color: #0069d9;
+        }
+
+        /* --- CAJA DE RESULTADO (Estilo Pixel 8) --- */
+        #resultado-container {
+            display: none; /* Oculto por defecto */
+            text-align: center;
+            padding: 24px;
+            border-radius: 16px;
+            margin-top: 10px;
+            animation: popIn 0.3s ease-out;
+            border: 2px solid transparent;
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.8); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .res-numero { font-size: 4rem; font-weight: 800; margin: 0; line-height: 1; }
+        .res-fase { font-size: 1.2rem; font-weight: 800; margin: 10px 0 5px 0; text-transform: uppercase; letter-spacing: 0.5px; }
+        .res-accion { font-size: 1rem; margin: 0; opacity: 0.9; }
+
+        /* Colores exactos del sistema PEWS */
+        .r-verde { background-color: #d1e7dd; color: #0f5132; border-color: #badbcc; }
+        .r-amarillo { background-color: #fff3cd; color: #856404; border-color: #ffecb5; }
+        .r-naranja { background-color: #ffe5d0; color: #e65100; border-color: #ffccbc; } /* Como tu foto */
+        .r-rojo { background-color: #f8d7da; color: #721c24; border-color: #f5c6cb; }
+
+    </style>
+</head>
+<body>
+
+    <h1 style="text-align:center; font-size: 1.5rem; color:#222; margin-bottom: 20px;">Evaluación Pediátrica</h1>
+
+    <div class="card">
+        <h2>❤️ Cardiovascular</h2>
+        <label class="option-row">
+            <input type="radio" name="c" value="0" checked>
+            <div>Rosado / Capilar 1-2s</div>
+            <span class="score-badge">0</span>
+        </label>
+        <label class="option-row">
+            <input type="radio" name="c" value="1">
+            <div>Pálido / Capilar 3s</div>
+            <span class="score-badge">1</span>
+        </label>
+        <label class="option-row">
+            <input type="radio" name="c" value="2">
+            <div>Gris / Capilar 4s / Taqui >20</div>
+            <span class="score-badge">2</span>
+        </label>
+        <label class="option-row">
+            <input type="radio" name="c" value="3">
+            <div>Gris-Moteado / Capilar ≥5s</div>
+            <span class="score-badge">3</span>
+        </label>
+    </div>
+
+    <div class="card">
+        <h2>🫁 Respiratorio</h2>
+        <label class="option-row">
+            <input type="radio" name="r" value="0" checked>
+            <div>Basal / Sin retracciones</div>
+            <span class="score-badge">0</span>
+        </label>
+        <label class="option-row">
+            <input type="radio" name="r" value="1">
+            <div>+10 basal / Retrac. Leves</div>
+            <span class="score-badge">1</span>
+        </label>
+        <label class="option-row">
+            <input type="radio" name="r" value="2">
+            <div>+20 basal / Retrac. Mod.</div>
+            <span class="score-badge">2</span>
+        </label>
+        <label class="option-row">
+            <input type="radio" name="r" value="3">
+            <div>+30 basal / Retrac. Severas</div>
+            <span class="score-badge">3</span>
+        </label>
+    </div>
+
+    <div class="card">
+        <h2>🧠 Comportamiento</h2>
+        <label class="option-row">
+            <input type="radio" name="n" value="0" checked>
+            <div>Juega / Duerme</div>
+            <span class="score-badge">0</span>
+        </label>
+        <label class="option-row">
+            <input type="radio" name="n" value="1">
+            <div>Irritable (Consolable)</div>
+            <span class="score-badge">1</span>
+        </label>
+        <label class="option-row">
+            <input type="radio" name="n" value="2">
+            <div>Irritable (Inconsolable)</div>
+            <span class="score-badge">2</span>
+        </label>
+        <label class="option-row">
+            <input type="radio" name="n" value="3">
+            <div>Letárgico / Confundido</div>
+            <span class="score-badge">3</span>
+        </label>
+    </div>
+
+    <div class="card" style="background-color: #f3e5f5; border-color: #e1bee7;">
+        <label class="option-row" style="background: none; border: none; margin: 0; padding: 5px;">
+            <input type="checkbox" id="bonus">
+            <div style="font-weight:bold; color: #512da8;">+2 Puntos (Nebulización/Vómitos/Succión)</div>
+        </label>
+    </div>
+
+    <button type="button" class="btn-calc" onclick="calcular()">Calcular Puntaje</button>
+
+    <div id="resultado-container">
+        <div id="resNumero" class="res-numero">0</div>
+        <div id="resFase" class="res-fase">ESTABLE</div>
+        <div id="resAccion" class="res-accion">Acción requerida</div>
+    </div>
+
+    <div style="height: 50px;"></div>
+
+    <script>
+        function calcular() {
+            // 1. CERRAR EL TECLADO (Solución para iPhone)
+            if (document.activeElement) {
+                document.activeElement.blur();
+            }
+
+            // 2. OBTENER VALORES
+            let total = 0;
+            const grupos = ['c', 'r', 'n'];
+            
+            grupos.forEach(g => {
+                const seleccionado = document.querySelector(`input[name="${g}"]:checked`);
+                if(seleccionado) {
+                    total += parseInt(seleccionado.value);
+                }
+            });
+
+            const bonus = document.getElementById('bonus');
+            if(bonus && bonus.checked) {
+                total += 2;
+            }
+
+            // 3. SELECCIONAR ELEMENTOS DE RESULTADO
+            const caja = document.getElementById('resultado-container');
+            const txtNum = document.getElementById('resNumero');
+            const txtFase = document.getElementById('resFase');
+            const txtAccion = document.getElementById('resAccion');
+
+            // 4. LIMPIAR CLASES ANTERIORES
+            caja.className = ''; 
+
+            // 5. LÓGICA DE COLORES Y TEXTO
+            let claseColor = '';
+            let textoFase = '';
+            let textoAccion = '';
+
+            if(total <= 2) {
+                claseColor = 'r-verde';
+                textoFase = 'FASE 1: ESTABLE';
+                textoAccion = 'Bajo Riesgo. Monitorización de rutina.';
+            } else if(total <= 4) {
+                claseColor = 'r-amarillo';
+                textoFase = 'FASE 2: ALERTA';
+                textoAccion = 'Riesgo Intermedio. Aumentar vigilancia.';
+            } else if(total <= 6) {
+                claseColor = 'r-naranja'; // Este es el de tu foto (Puntaje 5)
+                textoFase = 'FASE 3: URGENCIA';
+                textoAccion = 'Riesgo Alto. Avisar a médico.';
+            } else {
+                claseColor = 'r-rojo';
+                textoFase = 'FASE 4: CRÍTICO';
+                textoAccion = 'Respuesta Rápida / UCI.';
+            }
+
+            // 6. APLICAR DATOS
+            txtNum.innerText = total;
+            txtFase.innerText = textoFase;
+            txtAccion.innerText = textoAccion;
+            
+            caja.classList.add(claseColor);
+            caja.style.display = 'block';
+
+            // 7. SCROLL SUAVE (Con pequeño retraso para asegurar que iPhone renderizó)
+            setTimeout(() => {
+                caja.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }, 100);
+        }
+    </script>
+</body>
+</html>
